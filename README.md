@@ -1,76 +1,218 @@
 # Simulation-Based Design of Humanoid Robots (`HumanoidRobot_GSC2026`)
 
-**MathWorks Global Student Challenge 2026 | Project #170 (Robotics)**  
-**Author**: Sayandeep Dutta (`ra2411003050180@ist.srmtrichy.edu.in`) — Department of Computer Science and Engineering, SRM Institute of Science and Technology (India)  
-**License**: [MIT License](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![MATLAB](https://img.shields.io/badge/MATLAB-R2026b-orange.svg)](run_project.m)
+[![Simscape Multibody](https://img.shields.io/badge/Simscape-Multibody%206--24%20DOF-0076A8.svg)](src/build_humanoid_models.m)
+[![Tests](https://img.shields.io/badge/Verification-15%2F15%20Tests%20Passing-brightgreen.svg)](tests/run_tests.m)
+[![Project 170](https://img.shields.io/badge/MathWorks%20Challenge-Project%20%23170-red.svg)](docs/PROJECT_REPORT.md)
+
+**MathWorks Excellence in Innovation / Global Student Challenge 2026 — Project #170 (Robotics)**  
+**Author**: Sayandeep Dutta (`ra2411003050180@ist.srmtrichy.edu.in`) — Department of Computer Science and Engineering, SRM Institute of Science and Technology, India  
+**Repository**: [github.com/redhatsam09/Humanoid-matlab](https://github.com/redhatsam09/Humanoid-matlab) | **License**: [MIT License](LICENSE)
 
 ---
 
-## Problem Statement
+![Project Overview](results/visual_results/01_project_overview.png)
 
-General-purpose humanoid robots are poised to assist across healthcare, assistive living, construction, and industrial tasks, yet fast design iteration and robust locomotion/whole-body control remain challenging. Baseline humanoid templates (such as fixed 6-DOF sagittal walkers) suffer from four core bottlenecks:
+## 3D Coupled Articulated Simulation Demo (GIF & 1080p MP4 Video)
 
-1. **Lateral & Yaw Fragility**: Locked hip/ankle roll, yaw, and toe DOFs make robots unable to reject lateral push disturbances or turn actively.
-2. **Idealized Actuation**: Assuming ideal torque sources omits DC motor back-EMF and voltage/current limits, mechanical compliance (`SEA`/`VSA`), hydraulic valve/bulk-modulus lag, and pneumatic McKibben muscle pressure dynamics.
-3. **Hardcoded Sizing**: Link geometry, inertia, and feedback gains are tied to a single robot size (`1.54 m`, `70 kg`) rather than parametrically scaled.
-4. **Single-Behavior Scope**: Standard walking templates lack state-machine stopping/crouching, jumping, object reaching, dynamic interception, leaning, and multi-robot physical collaboration.
+> **Click the animation below to open/download the full 1080p H.264 MP4 video** ([`04_humanoid_3d_simulation.mp4`](results/visual_results/04_humanoid_3d_simulation.mp4), `1920×1080`, `17.1 s`, `15 fps`) showcasing four coupled 20-DOF articulated rigid-body simulations:
+> 1. **WalkCycle + 180 N Lateral Push Recovery** (`VSA_Compliant` + `AdaptiveOscillator`)
+> 2. **Explosive VSA Jump** (`0.332 m` apex height, takeoff, flight, and compliant landing)
+> 3. **Whole-Body Baseball Strike** (`0.083 m` bat-ball intercept via arm/waist Jacobian)
+> 4. **Dual-Robot Cooperative I-Beam Lift & Carry** (`SEA_Compliant`, `IBeamConstruction`)
 
----
+[![3D Coupled Articulated Humanoid Simulation Demo](results/visual_results/04_humanoid_3d_simulation.gif)](results/visual_results/04_humanoid_3d_simulation.mp4)
 
-## Solution Approach
+🎥 **Direct Video File**: [`results/visual_results/04_humanoid_3d_simulation.mp4`](results/visual_results/04_humanoid_3d_simulation.mp4)
 
-Starting from MathWorks' 6-DOF Simscape Multibody walker in [`reference_example/`](reference_example/), this project builds an end-to-end, Froude-parametric simulation, control synthesis, reinforcement learning, co-design, and verification testbench scaling smoothly from **6 to 24 DOFs**:
-
-1. **Froude-Parametric Scaling (`src/+humanoid/RobotConfig.m`)**: Scales lengths ($\propto s$), time ($\propto \sqrt{s}$), mass/forces ($\propto s^3$), torques/stiffness ($\propto s^4$), damping ($\propto s^{4.5}$), and inertia ($\propto s^5$), with independent `footScale`, mass/inertia/CoM multipliers, uneven/sloped terrain (`terrainSlopeDeg`, `terrainRoughness_m`), and sensor impairments (bias, ADC quantization, discrete delay, and noisy vision).
-2. **6 Physical Actuators**: `Ideal`, geared `DC_Motor` (back-EMF, saturation, smooth gearbox efficiency), `SEA_Compliant`, `VSA_Compliant` (error/impact stiffness scheduling), `Hydraulic` (servo-valve + compressible chamber + flow feedforward), and `Pneumatic_McKibben` (antagonistic braided muscle pair + pressure-lead compensation).
-3. **Hierarchical Control, CPG, RL & Optimization**:
-   - **Nested Balance + CPG**: Adaptive Hopf/Matsuoka oscillators ([`adaptiveCpgStep.m`](src/+humanoid/adaptiveCpgStep.m)) with touchdown phase resets and lateral push reflexes wrapped around continuous-time Schur CARE LQR balance loops ([`synthesizeControllers.m`](src/+humanoid/synthesizeControllers.m)) and Stateflow `WALK -> STOPPING -> CROUCH -> RECOVER` supervision.
-   - **10-DOF RL & Hybrid RL (`trainRlPolicy.m`)**: Pure-MATLAB Behavioral Cloning + DAgger + Augmented Random Search (ARS) (`31 -> 128 -> 64 -> 10 tanh` in [`models/rl_actor_10dof_weights.mat`](models/rl_actor_10dof_weights.mat)) surviving noisy push disturbances across 5/5 random seeds.
-   - **Coupled Co-Design (`optimizeGains.m`)**: Automated multi-start tuning over balance gains, SEA stiffness/damping, and morphology sizing (`scale`, `footScaleRel`, `gearRatio`, `seaStiffness`).
-4. **Coupled 20-DOF Rigid-Body Dynamics & Multi-Task Execution**:
-   - Selectable `'reduced'` (3D LIPM + flywheel) or `'articulated'` ($\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} + \mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}} + \mathbf{g}(\mathbf{q}) = \boldsymbol{\tau} + \boldsymbol{\tau}_{\text{ext}}$ via [`articulatedDynamics.m`](src/+humanoid/articulatedDynamics.m)) supporting `Jump`, `Reach`, `Baseball` (bat Jacobian impact), `WalkCycle`, `Leaning` ([`simulateWholeBodyTask.m`](src/+humanoid/simulateWholeBodyTask.m)), and dual-robot `IBeamConstruction` & `HealthcareAssist` ([`simulateDualRobot.m`](src/+humanoid/simulateDualRobot.m)).
+![3D Coupled Articulated Simulation Keyframes](results/visual_results/03_3d_simulation_keyframes.png)
 
 ---
 
-## How MATLAB, Simulink & Simscape Were Used
+## Problem Statement & Motivation
 
-- **Simulink, Stateflow & Simscape Multibody**: [`src/build_humanoid_models.m`](src/build_humanoid_models.m) programmatically constructs [`models/humanoid_gsc_lib.slx`](models/humanoid_gsc_lib.slx) and [`models/humanoid_gsc_sim.slx`](models/humanoid_gsc_sim.slx) with parametric `.stp` CAD inertias, lumbar `sm_humanoid_walker_waist.stp`, 3D GRF foot contact sensing, 3-axis external push forces (`[Fx; Fy; Tz]`), Stateflow task supervision, 6-mode `ActuatorModel`, and `ControlLaw`.
-- **MATLAB Numerical Computing & Toolboxes**: All configuration, Schur CARE LQR synthesis, reduced-order and coupled Lagrangian rigid-body simulators, multi-start/patternsearch optimization, 10-DOF RL training, benchmark suites, and 15 automated verification checks run natively in MATLAB (with automatic toolbox detection between full Simulink/Simscape execution and fast base-MATLAB simulation).
+General-purpose humanoid robots are poised to assist across healthcare, assistive living, construction, and manufacturing, yet rapid design iteration and robust whole-body control remain challenging. Baseline humanoid templates (such as the 6-DOF sagittal Simscape Multibody walker in [`reference_example/`](reference_example/)) face four core bottlenecks:
+
+1. **Lateral, Yaw & Toe Fragility**: Locked hip/ankle roll, hip/ankle yaw, and toe DOFs prevent rejection of lateral or rotational impulses, active steering, and agile push-off.
+2. **Idealized Actuation**: Ideal torque sources ignore geared DC motor back-EMF and voltage/current limits, mechanical compliance (`SEA` / `VSA`), hydraulic valve/bulk-modulus lag, and pneumatic McKibben muscle pressure dynamics.
+3. **Hardcoded Robot Sizing**: Link geometry, inertia, and feedback gains are tied to a single `1.54 m`, `70 kg` morphology rather than parametrically scaled across sizes.
+4. **Single-Behavior Scope**: Standard walking templates lack Stateflow braking/crouching/recovery, jumping, object reaching, dynamic ball interception, leaning, and multi-robot physical collaboration.
+
+| Baseline 6-DOF Simscape CAD (`reference_example/`) | Extended 6-to-24-DOF Testbench (`HumanoidRobot_GSC2026`) |
+| :---: | :---: |
+| ![Baseline 6-DOF Simscape Multibody Robot](reference_example/sm_humanoid_robot.PNG) | ![Verified Key Results Dashboard](results/visual_results/02_key_results_dashboard.png) |
+| *Fixed 6 sagittal DOFs, ideal torque actuation, flat ground, single `1.54 m` scale.* | *6–24 DOFs, 6 physical actuators, Schur LQR + Adaptive CPG + 10-DOF RL, morphology co-design & dual-robot tasks.* |
 
 ---
 
-## How Generative AI Was Used
+## System Architecture (Mermaid Diagrams)
 
-Generative AI coding assistants (Gemini CLI / Antigravity agentic coding workflow) were used throughout the engineering lifecycle as an iterative design, implementation, and verification partner alongside human review and live MATLAB/Simscape execution:
+### 1. End-to-End Modeling, Control & Verification Pipeline
 
-- **Architecture & Physics Authoring**: Assisted in deriving Froude dynamic similarity exponents across kinematics, actuators, and sensors; implementing the Hamiltonian Schur CARE LQR solver (`solveCareSchur`), Chou-Hannaford McKibben muscle & compressible hydraulic chamber ODEs, and the coupled 20-DOF Christoffel Lagrangian dynamics engine (`articulatedDynamics.m`).
-- **AI & Co-Design Prototyping**: Helped structure the pure-MATLAB 10-DOF DAgger + ARS reinforcement learning curriculum (`trainRlPolicy.m`) and multi-start morphology co-design pipelines (`optimizeGains.m`).
-- **Simscape/Simulink Debugging & Parity Auditing**: Identified and resolved signal routing bugs in [`build_humanoid_models.m`](src/build_humanoid_models.m) (3D GRF port ordering, inverse agonist/antagonist muscle strain signs, hydraulic flow feedforward & pump power over-counting, DC motor high-speed impact back-EMF guards, and parameter vector forwarding).
-- **Automated Testing & Reproducibility**: Co-authored the 15-test verification harness (`tests/run_tests.m`), single entry point (`run_project.m`), `checkcode` clean-code enforcement (`0` warnings across all 16 `.m` files), and metric-verified reporting (`README.md`, `docs/PROJECT_REPORT.md`). All generated code and claims were directly validated against MATLAB tests and Simscape simulations.
+```mermaid
+flowchart LR
+    A["RobotConfig.m\nFroude Sizing s^1..s^5\n6-24 DOFs, Sensors & Terrain"] --> B["synthesizeControllers.m\nSchur CARE LQR + Fluid\nVSA & Adaptive CPG"]
+    A --> C["build_humanoid_models.m\nhumanoid_gsc_lib.slx\nhumanoid_gsc_sim.slx"]
+    B --> D["Control & AI Layer\nAdaptive CPG / Schur LQR\n10-DOF RL DAgger+ARS"]
+    D --> E["6 Physical Actuators\nIdeal | DC_Motor | SEA\nVSA | Hydraulic | McKibben"]
+    E --> F["Physics Solvers\nReduced 3D LIPM\nArticulated 20-DOF RBD\nSimscape Multibody"]
+    F --> G["computeMetrics.m\nCoT, ZMP Margin, GRF\nTask & Dual Metrics"]
+    G --> H["optimizeGains.m\nMultiStart Co-Design\nTests & Visuals"]
+```
+
+### 2. Nested Balance, CPG, RL & Actuation Feedback Loop
+
+```mermaid
+flowchart TD
+    T["Task & Stateflow Supervisor\nWALK -> STOPPING -> CROUCH -> RECOVER\nJump | Reach | Baseball | Leaning | DualRobot"] --> P["Rhythm & Policy Layer\nAdaptive Hopf/Matsuoka CPG\n10-DOF RL Actor 31-128-64-10"]
+    P --> I["Inner Balance Loop\nSchur CARE LQR Sag/Lat/Yaw\nCapture-Point & Ankle/Toe Reflex"]
+    I --> ACT["Actuator & Compliance Dynamics\nDC Back-EMF | SEA | VSA Scheduling\nHydraulic Bulk Mod. | McKibben Pressure"]
+    ACT --> DYN["Plant Dynamics\nReduced LIPM+Flywheel\nArticulated M(q)qdd + C(q,qd)qd + g(q)\nSimscape Multibody 3D Contact"]
+    DYN --> SEN["Sensor Pipeline\nIMU Bias, Quantization\nDiscrete Delay & Noisy Vision"]
+    SEN --> I
+    SEN --> P
+    SEN --> T
+```
+
+### 3. Stateflow Locomotion Task Supervisor (`stateDiagram-v2`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> WALK : "Initialize nominal gait"
+    WALK --> STOPPING : "t >= tStop (capture-point braking)"
+    STOPPING --> CROUCH : "t >= tCrouch (vertical dz = -crouchDepth)"
+    CROUCH --> RECOVER : "t >= tRecover (stand-up & re-accelerate)"
+    RECOVER --> WALK : "Nominal forward speed restored"
+```
+
+---
+
+## Project 170 Goal Coverage Matrix
+
+| Category | Project 170 Goal | Implementation | Key Verified Outcome |
+| :--- | :--- | :--- | :--- |
+| **Modeling** | Extra DOFs (hip/ankle roll, hip/ankle yaw, toe, waist, 3-DOF arms) | [`RobotConfig.m`](src/+humanoid/RobotConfig.m), [`build_humanoid_models.m`](src/build_humanoid_models.m), [`simulateReducedOrder.m`](src/+humanoid/simulateReducedOrder.m) | `6–24` DOFs in MATLAB sims; `10/12/18/20` DOFs in `.slx`; critical push rises `0 -> 600 N` (`10-DOF`) |
+| **Modeling** | Real actuators (`DC_Motor`, `SEA`, `VSA`, `Hydraulic`, `Pneumatic_McKibben`) | [`simulateReducedOrder.m`](src/+humanoid/simulateReducedOrder.m), [`build_humanoid_models.m`](src/build_humanoid_models.m) | All 6 actuator ODEs across reduced, whole-body, dual-robot, and `ActuatorModel` `.slx` blocks |
+| **Modeling** | Automated MATLAB sizing & co-design | [`RobotConfig.m`](src/+humanoid/RobotConfig.m), [`optimizeGains.m`](src/+humanoid/optimizeGains.m) | Froude similarity (`s = 0.50..1.50`); `morphology_codesign` cuts `elecCoT` by `44.6%` |
+| **Research** | Balance & minimum push-over force | [`run_experiments.m`](src/run_experiments.m), [`run_phase2_experiments.m`](src/run_phase2_experiments.m) | `12-DOF` polar envelope `537.5–787.5 N` (`0..315 deg`); survives `15–45 Nm` yaw impulses |
+| **Research** | Specific & complex tasks (stop, crouch, jump, reach, lean, baseball, dual-robot) | [`simulateWholeBodyTask.m`](src/+humanoid/simulateWholeBodyTask.m), [`simulateDualRobot.m`](src/+humanoid/simulateDualRobot.m) | All 5 whole-body tasks & `IBeamConstruction` / `HealthcareAssist` pass in `reduced` & `articulated` RBD |
+| **Research** | Nested feedback, adaptive CPG, feedforward & RL | [`synthesizeControllers.m`](src/+humanoid/synthesizeControllers.m), [`adaptiveCpgStep.m`](src/+humanoid/adaptiveCpgStep.m), [`trainRlPolicy.m`](src/+humanoid/trainRlPolicy.m) | Pure-MATLAB Schur CARE LQR (`< 1e-10` residual), `AdaptiveOscillator` (`15 s`), `5/5` seed `RL_Policy` |
+| **Research** | Mechanical compliance effects (`SEA`/`VSA`/fluid) | [`run_experiments.m`](src/run_experiments.m), [`run_phase2_experiments.m`](src/run_phase2_experiments.m) | At `350 N`, `VSA_Compliant` cuts `elecCoT` by `12.8%` vs. `SEA_Compliant` (`0.798` vs `0.915`) |
+
+---
+
+## Froude Dynamic Similarity Scaling (`RobotConfig.m`)
+
+All link geometry, inertia, contact mechanics, actuator limits, sensor noise, and controller gains scale automatically under constant gravity ($g = 9.81\,\mathrm{m/s^2}$) for geometric scale $s$:
+
+| Quantity | Scaling Law | Default ($s = 1.0$) |
+| :--- | :---: | :--- |
+| Link lengths, CoM height $z_c$, crouch depth | $\propto s$ | $H_0 = 1.54\,\mathrm{m}$, $z_c = 0.92\,\mathrm{m}$ |
+| Independent foot polygon multiplier | `footScaleRel` ($\times s$) | `footScale = 1.0` |
+| Time, gait period, valve/pressure lags | $\propto \sqrt{s}$ | $T_{\text{gait}} = 1.3537\,\mathrm{s}$ |
+| Velocities, IMU/joint rate noise & gyro bias | $\propto \sqrt{s}$ (noise/bias $\propto s^{-0.5}$) | $v_{\text{nom}} = 0.95\,\mathrm{m/s}$ |
+| Mass, external push force, pneumatic max force | $\propto s^3$ | $M = 70.0\,\mathrm{kg}$ |
+| Torques, joint/SEA/VSA/toe/passive stiffness | $\propto s^4$ | $K_{\text{hip/knee/ank}} = 80\,\mathrm{Nm/rad}$ |
+| Link & rotor inertias | $\propto s^5$ | $I_{\text{pitch}} = 0.25 M z_c^2$ |
+| Joint, SEA, VSA, hydraulic & pneumatic damping | $\propto s^{4.5}$ | $B_p = 1.0\,\mathrm{Nms/rad}$, $B_{\text{roll}} = 2.0\,\mathrm{Nms/rad}$ |
+
+---
+
+## Quantitative Benchmark Visualizations & Key Results
+
+### Mermaid Charts from Verified JSON Benchmarks
+
+```mermaid
+xychart-beta
+    title "12-DOF Directional Critical Push-Over Force (N) vs Azimuth (deg)"
+    x-axis ["0", "45", "90", "135", "180", "225", "270", "315"]
+    y-axis "Critical Force (N)" 0 --> 850
+    bar [537.5, 737.5, 787.5, 737.5, 575.0, 737.5, 787.5, 737.5]
+    line [537.5, 737.5, 787.5, 737.5, 575.0, 737.5, 787.5, 737.5]
+```
+
+```mermaid
+xychart-beta
+    title "6-Actuator Electrical CoT (0 N Baseline vs 250 N Push; DC_Motor falls at 7.62 s under 250 N)"
+    x-axis ["Ideal", "DC_Motor", "SEA", "VSA", "Hydraulic", "Pneumatic"]
+    y-axis "Electrical Cost of Transport" 0 --> 10.5
+    bar [0.725, 0.479, 0.887, 0.763, 5.363, 8.957]
+    bar [0.740, 0.516, 0.871, 0.780, 5.458, 9.645]
+```
+
+### Summary Highlights
+
+Complete tables across [`results/experiment_summary_reduced.json`](results/experiment_summary_reduced.json) (`38.29 s`), [`results/experiment_summary_phase2.json`](results/experiment_summary_phase2.json) (`44.06 s`), and [`results/experiment_summary_simulink.json`](results/experiment_summary_simulink.json) (`2714.50 s`) are documented in [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md):
+
+- **10-DOF vs. 6-DOF Push Recovery & Polar Margin**: Enabling hip/ankle roll (`Nested_Balance_CPG`) raises the critical `0.2 s` lateral push force from `0 N` (6-DOF locked roll) to `600 N` (`120.0 Ns`) in reduced-order and `200 N -> 300 N` in full Simscape Multibody. Across azimuths `0:45:315 deg`, 12-DOF directional critical push spans `537.5–787.5 N`, and 12-DOF survives `15–45 Nm` yaw impulses where 10-DOF falls at `30–45 Nm`.
+- **5/5 Multi-Seed 10-DOF RL & Adaptive CPG**: `RL_Policy` (`31 -> 128 -> 64 -> 10 tanh` via DAgger + ARS) survives **5/5** seeds (`[1, 7, 42, 107, 2026]`) under both `Noisy` (`mCoT = 0.601–0.651`) and `Noisy + 150 N Push` (`mCoT = 0.579–0.693`, all `20.00 s`), alongside `Nested_Balance_CPG`, `Hybrid_RL_Nested`, and `AdaptiveOscillator` (`15.00 s`, `mCoT = 0.302`).
+- **6-Actuator Tradeoffs & Fluid Compensation**: Under `Fx = 0 / 250 N`, `Ideal` (`0.725 / 0.740`), `SEA_Compliant` (`0.887 / 0.871`), `VSA_Compliant` (`0.763 / 0.780`), compensated `Hydraulic` (`eCoT = 5.363 / 5.458`, `15.00 s`), and compensated `Pneumatic_McKibben` (`eCoT = 8.957 / 9.645`, `15.00 s`) all complete both conditions without falling. At `350 N`, `VSA_Compliant` reduces `elecCoT` by `12.8%` vs. `SEA_Compliant` (`0.798` vs `0.915`).
+- **Morphology & Control Co-Design (`optimizeGains.m`)**: Converged `multistart` optimization (`exitflag = 1`) cuts `rmsRoll_deg` by `41.7%` (`2.04 -> 1.19 deg`) in `balance_gains`, cuts `elecCoT` by `15.8%` in `sea_stiffness`, and in `morphology_codesign` (`scale = 1.320, footRel = 0.760, gearRatio = 63.4, seaStiffness = 1341.7 Nm/rad`) cuts `elecCoT` by `44.6%` (`0.897 -> 0.497`) and `rmsRoll_deg` by `55.1%` (`3.27 -> 1.47 deg`).
+- **20-DOF Whole-Body, Dual-Robot & Articulated Rigid-Body Dynamics**: All 5 whole-body tasks (`Jump = 0.288 / 0.332 m`, `Reach = 1.16e-4 / 1.58e-3 m`, `Baseball = 0.0803 / 0.0834 m`, `WalkCycle = 5.31 / 5.31 m`, `Leaning = 2.59 / 2.55 deg`) and both dual-robot tasks (`IBeamConstruction` `dualCoordError_m = 0.0435 / 0.0610 m`, `HealthcareAssist` `0.0287 / 0.0295 m`) complete with zero falls across both `'reduced'` and `'articulated'` dynamics modes.
+- **Verification**: All **15/15** tests in [`tests/run_tests.m`](tests/run_tests.m) pass (including live 2 s Simscape execution `testSimulinkModelsIfLicensed` in licensed MATLAB Online) with **0 `checkcode` issues** across all 16 `.m` files.
+
+<details>
+<summary><strong>Click to view additional benchmark plots (Phase 1, Phase 2/3, and Simscape Multibody)</strong></summary>
+
+| Phase 1 Reduced-Order (`summary_reduced.png`) | Phase 2/3 Multi-Study (`summary_phase2.png`) |
+| :---: | :---: |
+| ![Phase 1 Reduced-Order Summary](results/summary_reduced.png) | ![Phase 2 Summary](results/summary_phase2.png) |
+
+| Post-Fix Simulink/Simscape Multibody (`summary_simulink.png`) |
+| :---: |
+| ![Simulink Multibody Summary](results/summary_simulink.png) |
+
+</details>
 
 ---
 
 ## Quick Start (Single Main Entry Point)
 
-Clone or download the repository, open MATLAB in the repository root, and run the single end-to-end entry point [`run_project.m`](run_project.m):
+Clone the repository, open MATLAB in the repository root, and run [`run_project.m`](run_project.m):
 
 ```matlab
-% End-to-end execution: verification tests (15 tests), Phase 1 & Phase 2/3 benchmarks, and visual results
+% End-to-end execution: verification tests (15 tests), Phase 1 & Phase 2/3 benchmarks, and visual figures
 summary = run_project();
 ```
 
-In a licensed MATLAB + Simulink + Simscape Multibody session, you can also rebuild the `.slx` models and execute the full Simscape suite from the same entry point:
+In a licensed MATLAB + Simulink + Simscape Multibody session, you can also rebuild `models/*.slx` and run the full Simscape Multibody suite from the same entry point:
 
 ```matlab
 summary = run_project('RebuildSimulink', true, 'RunSimulinkSuite', true);
 ```
 
-To generate all visual figures and the 3D MP4 animation directly:
+To regenerate all summary figures and the 1080p MP4 animation directly:
 
 ```matlab
 addpath('src');
 generate_visual_results();
 ```
+
+To run only the 15-test verification suite and `checkcode` audit:
+
+```matlab
+addpath('tests');
+results = run_tests('runExperiments', false);
+```
+
+---
+
+## How MATLAB, Simulink & Simscape Were Used
+
+- **Simulink, Stateflow & Simscape Multibody**: [`src/build_humanoid_models.m`](src/build_humanoid_models.m) programmatically constructs [`models/humanoid_gsc_lib.slx`](models/humanoid_gsc_lib.slx) and [`models/humanoid_gsc_sim.slx`](models/humanoid_gsc_sim.slx) with Froude-scaled `.stp` CAD inertias, lumbar `sm_humanoid_walker_waist.stp`, 3D GRF foot contact sensing, 3-axis external push forces (`[Fx; Fy; Tz]`), Stateflow task supervision, 6-mode `ActuatorModel`, and `ControlLaw`.
+- **MATLAB Numerical Computing & Toolboxes**: Configuration, Schur CARE LQR synthesis, reduced-order and coupled Lagrangian rigid-body simulators, multi-start/patternsearch optimization, 10-DOF RL training, benchmark suites, visual generation, and all 15 verification checks run natively in MATLAB (with automatic toolbox detection between full Simulink/Simscape execution and fast base-MATLAB simulation).
+
+---
+
+## How Generative AI Was Used
+
+Generative AI coding assistants (Gemini CLI / Antigravity agentic coding workflow) were used throughout the engineering lifecycle alongside human review and live MATLAB/Simscape execution:
+
+- **Architecture & Physics Authoring**: Assisted in deriving Froude dynamic similarity exponents across kinematics, actuators, and sensors; implementing the Hamiltonian Schur CARE LQR solver (`solveCareSchur`), Chou-Hannaford McKibben muscle & compressible hydraulic chamber ODEs, and the coupled 20-DOF Christoffel Lagrangian dynamics engine ([`articulatedDynamics.m`](src/+humanoid/articulatedDynamics.m)).
+- **AI & Co-Design Prototyping**: Structured the pure-MATLAB 10-DOF DAgger + ARS reinforcement learning curriculum ([`trainRlPolicy.m`](src/+humanoid/trainRlPolicy.m)) and multi-start morphology co-design pipelines ([`optimizeGains.m`](src/+humanoid/optimizeGains.m)).
+- **Simscape/Simulink Debugging & Parity Auditing**: Resolved signal routing bugs in [`build_humanoid_models.m`](src/build_humanoid_models.m) (3D GRF port ordering, inverse agonist/antagonist muscle strain signs, hydraulic flow feedforward & pump power over-counting, DC motor high-speed impact back-EMF guards, and parameter vector forwarding).
+- **Automated Testing & Reproducibility**: Co-authored the 15-test verification harness ([`tests/run_tests.m`](tests/run_tests.m)), single entry point ([`run_project.m`](run_project.m)), `checkcode` clean-code enforcement (`0` warnings across all 16 `.m` files), and metric-verified reporting.
 
 ---
 
@@ -78,63 +220,49 @@ generate_visual_results();
 
 ```text
 HumanoidRobot_GSC2026/
-├── LICENSE                             # MIT open-source license
-├── run_project.m                       # Single end-to-end entry point (tests, suites & visuals)
-├── README.md                           # Project overview, methodology, AI workflow & key findings
+├── LICENSE                                  # MIT open-source license
+├── run_project.m                            # Single end-to-end entry point (tests, suites & visuals)
+├── README.md                                # Visual overview, Mermaid diagrams, results & quick start
 ├── docs/
-│   └── PROJECT_REPORT.md               # Detailed engineering report & full benchmark tables
+│   └── PROJECT_REPORT.md                    # Complete engineering report & full benchmark tables
 ├── models/
-│   ├── humanoid_gsc_lib.slx            # Rebuilt Froude-scaled Simscape Multibody library
-│   ├── humanoid_gsc_sim.slx            # Rebuilt Simulink/Stateflow/Actuator testbench
-│   ├── rl_actor_weights.mat            # Pretrained 6-DOF DDPG actor weights (31->400->300->6 ReLU/tanh)
-│   └── rl_actor_10dof_weights.mat      # Retrained 10-DOF DAgger+ARS actor weights (31->128->64->10 tanh)
-├── reference_example/                  # Baseline 6-DOF MathWorks reference walker & CAD (.stp)
+│   ├── humanoid_gsc_lib.slx                 # Rebuilt Froude-scaled Simscape Multibody library
+│   ├── humanoid_gsc_sim.slx                 # Rebuilt Simulink/Stateflow/Actuator testbench
+│   ├── rl_actor_weights.mat                 # Pretrained 6-DOF DDPG actor weights (31->400->300->6 ReLU/tanh)
+│   └── rl_actor_10dof_weights.mat           # Retrained 10-DOF DAgger+ARS actor weights (31->128->64->10 tanh)
+├── reference_example/                       # Baseline 6-DOF MathWorks reference walker & CAD (.stp)
 ├── results/
-│   ├── experiment_results_reduced.mat  # Phase 1 reduced-order 6-study results struct
+│   ├── experiment_results_reduced.mat       # Phase 1 reduced-order 6-study results struct
 │   ├── experiment_summary_reduced.json
 │   ├── summary_reduced.png
-│   ├── experiment_results_phase2.mat   # Phase 2/3 reduced-order 6-study results struct
+│   ├── experiment_results_phase2.mat        # Phase 2/3 reduced-order 6-study results struct
 │   ├── experiment_summary_phase2.json
 │   ├── summary_phase2.png
-│   ├── experiment_results_simulink.mat # Post-fix Simulink/Simscape Phase 1 results struct
+│   ├── experiment_results_simulink.mat      # Post-fix Simulink/Simscape Phase 1 results struct
 │   ├── experiment_summary_simulink.json
 │   ├── summary_simulink.png
-│   └── visual_results/                 # 16:9 figures, results dashboard, 3D keyframes & MP4 simulation
+│   └── visual_results/
+│       ├── 01_project_overview.png          # System pipeline & KPI banner
+│       ├── 02_key_results_dashboard.png     # 4-panel verified benchmark dashboard
+│       ├── 03_3d_simulation_keyframes.png   # 3D articulated task keyframes
+│       ├── 04_humanoid_3d_simulation.gif    # Inline animated simulation preview
+│       └── 04_humanoid_3d_simulation.mp4    # Full 1080p H.264 MP4 animation (17.1 s)
 ├── src/
-│   ├── build_humanoid_models.m         # Programmatic builder for 10/12/18/20-DOF .slx library & testbench
-│   ├── run_experiments.m               # Phase 1 6-study benchmark ('reduced' or 'simulink')
-│   ├── run_phase2_experiments.m        # Phase 2/3 6-study benchmark (pure MATLAB)
-│   ├── generate_visual_results.m       # High-res summary figures, 3D keyframes & animation generator
+│   ├── build_humanoid_models.m              # Programmatic builder for 10/12/18/20-DOF .slx library & testbench
+│   ├── run_experiments.m                    # Phase 1 6-study benchmark ('reduced' or 'simulink')
+│   ├── run_phase2_experiments.m             # Phase 2/3 6-study benchmark (pure MATLAB)
+│   ├── generate_visual_results.m            # High-res summary figures, 3D keyframes & MP4 generator
 │   └── +humanoid/
-│       ├── RobotConfig.m               # Froude-parametric sizing, DOFs, 6 actuators, sensors, terrain & tasks
-│       ├── synthesizeControllers.m     # Schur CARE LQR (sag/lat/yaw/ankYaw/toe), upper-body, VSA & fluids
-│       ├── computeMetrics.m            # CoT, energy, RMS attitude, unclipped ZMP margin, task & dual metrics
-│       ├── optimizeGains.m             # Multi-start Nelder-Mead / patternsearch gain & morphology co-design
-│       ├── simulateReducedOrder.m      # 3D LIPM+flywheel + 6..16-DOF legs + 6 actuators + ZMP/GRF
-│       ├── adaptiveCpgStep.m           # Phase-coupled Hopf/Matsuoka CPG with touchdown reset & roll reflex
-│       ├── trainRlPolicy.m             # Multi-seed DAgger + ARS 10-DOF RL policy trainer
-│       ├── simulateWholeBodyTask.m     # 20-DOF whole-body simulator (Jump, Reach, Baseball, WalkCycle, Leaning)
-│       ├── simulateDualRobot.m         # Coupled dual 20-DOF simulator (IBeamConstruction, HealthcareAssist)
-│       └── articulatedDynamics.m       # Coupled 20-DOF Lagrangian M(q), C(q,qd)qd, g(q) rigid-body dynamics
+│       ├── RobotConfig.m                    # Froude-parametric sizing, DOFs, 6 actuators, sensors, terrain & tasks
+│       ├── synthesizeControllers.m          # Schur CARE LQR (sag/lat/yaw/ankYaw/toe), upper-body, VSA & fluids
+│       ├── computeMetrics.m                 # CoT, energy, RMS attitude, unclipped ZMP margin, task & dual metrics
+│       ├── optimizeGains.m                  # Multi-start Nelder-Mead / patternsearch gain & morphology co-design
+│       ├── simulateReducedOrder.m           # 3D LIPM+flywheel + 6..16-DOF legs + 6 actuators + ZMP/GRF
+│       ├── adaptiveCpgStep.m                # Phase-coupled Hopf/Matsuoka CPG with touchdown reset & roll reflex
+│       ├── trainRlPolicy.m                  # Multi-seed DAgger + ARS 10-DOF RL policy trainer
+│       ├── simulateWholeBodyTask.m          # 20-DOF whole-body simulator (Jump, Reach, Baseball, WalkCycle, Leaning)
+│       ├── simulateDualRobot.m              # Coupled dual 20-DOF simulator (IBeamConstruction, HealthcareAssist)
+│       └── articulatedDynamics.m            # Coupled 20-DOF Lagrangian M(q), C(q,qd)qd, g(q) rigid-body dynamics
 └── tests/
-    └── run_tests.m                     # 15-test verification suite + checkcode(0) across all 16 .m files
+    └── run_tests.m                          # 15-test verification suite + checkcode(0) across all 16 .m files
 ```
-
----
-
-## Key Results
-
-See [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) for complete benchmark tables across [`results/experiment_summary_reduced.json`](results/experiment_summary_reduced.json) (`38.29 s`), [`results/experiment_summary_phase2.json`](results/experiment_summary_phase2.json) (`44.06 s`), and [`results/experiment_summary_simulink.json`](results/experiment_summary_simulink.json) (`2714.50 s`):
-
-- **10-DOF vs. 6-DOF Push Recovery & Polar Margin**: Enabling hip/ankle roll (`Nested_Balance_CPG`) raises the critical `0.2 s` lateral push force from `0 N` (6-DOF locked roll) to `600 N` (`120.0 Ns`) in reduced-order and `200 N -> 300 N` in full Simscape Multibody. Across azimuths `0:45:315 deg`, 12-DOF directional critical push spans `537.5–787.5 N`, and 12-DOF survives `15–45 Nm` yaw impulses where 10-DOF falls at `30–45 Nm`.
-- **5/5 Multi-Seed 10-DOF RL & Adaptive CPG**: `RL_Policy` survives **5/5** seeds (`[1, 7, 42, 107, 2026]`) under both `Noisy` (`mCoT = 0.601–0.651`) and `Noisy + 150 N Push` (`mCoT = 0.579–0.693`, all `20.00 s`), alongside `Nested_Balance_CPG`, `Hybrid_RL_Nested`, and `AdaptiveOscillator` (`15.00 s`, `mCoT = 0.302`).
-- **6-Actuator Tradeoffs & Fluid Compensation**: Under `Fx = 0 / 250 N`, `Ideal` (`0.725 / 0.740`), `SEA_Compliant` (`0.887 / 0.871`), `VSA_Compliant` (`0.763 / 0.780`), compensated `Hydraulic` (`eCoT = 5.363 / 5.458`, `15.00 s`), and compensated `Pneumatic_McKibben` (`eCoT = 8.957 / 9.645`, `15.00 s`) all complete both conditions without falling. At `350 N`, `VSA_Compliant` reduces `elecCoT` by `12.8%` vs. `SEA_Compliant` (`0.798` vs `0.915`).
-- **Morphology & Control Co-Design (`optimizeGains.m`)**: Converged `multistart` optimization (`exitflag = 1`) cuts `rmsRoll_deg` by `41.7%` (`2.04 -> 1.19 deg`) in `balance_gains`, cuts `elecCoT` by `15.8%` in `sea_stiffness`, and in `morphology_codesign` (`scale = 1.320, footRel = 0.760, gearRatio = 63.4, seaStiffness = 1341.7 Nm/rad`) cuts `elecCoT` by `44.6%` (`0.897 -> 0.497`) and `rmsRoll_deg` by `55.1%` (`3.27 -> 1.47 deg`).
-- **20-DOF Whole-Body, Dual-Robot & Articulated Rigid-Body Dynamics**: All 5 whole-body tasks (`Jump = 0.288 / 0.332 m`, `Reach = 1.16e-4 / 1.58e-3 m`, `Baseball = 0.0803 / 0.0834 m`, `WalkCycle = 5.31 / 5.31 m`, `Leaning = 2.59 / 2.55 deg`) and both dual-robot tasks (`IBeamConstruction` `dualCoordError_m = 0.0435 / 0.0610 m`, `HealthcareAssist` `0.0287 / 0.0295 m`) complete with zero falls across both `'reduced'` and `'articulated'` dynamics modes.
-- **Verification**: All **15/15** tests in [`tests/run_tests.m`](tests/run_tests.m) pass (including live 2 s Simscape execution `testSimulinkModelsIfLicensed` in licensed MATLAB Online) with **0 `checkcode` issues** across all 16 `.m` files.
-
-### Visual Results (`results/visual_results/`)
-- [Project Overview](results/visual_results/01_project_overview.png)
-- [Key Results Dashboard](results/visual_results/02_key_results_dashboard.png)
-- [3D Articulated Simulation Keyframes](results/visual_results/03_3d_simulation_keyframes.png)
-- [3D Simulation Animation (1080p MP4)](results/visual_results/04_humanoid_3d_simulation.mp4)
