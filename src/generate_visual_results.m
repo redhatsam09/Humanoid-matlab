@@ -88,18 +88,16 @@ function renderOverviewFigure(repoRoot, outFile)
     r1 = S1.results;
 
     f = figure('Visible', 'off', 'Color', [1 1 1], 'Position', [0 0 1600 900]);
-    cTitle = [0.10 0.13 0.18];
-    cSub   = [0.32 0.38 0.46];
-    cEdge  = [0.22 0.28 0.36];
+    cBlack = [0 0 0];
 
     % Header banner
     annotation(f, 'textbox', [0.02 0.925 0.96 0.06], 'String', ...
         'Simulation-Based Design of Parametric Humanoid Robots (HumanoidRobot\_GSC2026)', ...
-        'Color', cTitle, 'FontSize', 18, 'FontWeight', 'bold', ...
+        'Color', cBlack, 'FontSize', 18, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'center', 'EdgeColor', 'none', 'Interpreter', 'tex');
     annotation(f, 'textbox', [0.02 0.89 0.96 0.038], 'String', ...
         '6-to-24-DOF Simscape Multibody & Articulated Lagrangian Modeling  |  Froude Scaling, 6 Physical Actuators, Nested/RL Control & Co-Design', ...
-        'Color', cSub, 'FontSize', 11.5, ...
+        'Color', cBlack, 'FontSize', 11.5, ...
         'HorizontalAlignment', 'center', 'EdgeColor', 'none');
 
     %% Panel (a): Left - 3D CAD-Proportioned Humanoid Kinematic Architecture
@@ -149,11 +147,11 @@ function renderOverviewFigure(repoRoot, outFile)
         p1 = callouts{i, 2};
         lbl = callouts{i, 3};
         al  = callouts{i, 4};
-        plot3(ax3, [p0(1) p1(1)], [p0(2) p1(2)], [p0(3) p1(3)], '-', 'Color', [0.35 0.42 0.50], 'LineWidth', 1.0);
-        scatter3(ax3, p0(1), p0(2), p0(3), 18, [0.00 0.45 0.74], 'filled');
-        text(ax3, p1(1), p1(2), p1(3), [' ' lbl ' '], 'Color', cTitle, 'FontSize', 9.2, ...
+        plot3(ax3, [p0(1) p1(1)], [p0(2) p1(2)], [p0(3) p1(3)], '-', 'Color', cBlack, 'LineWidth', 1.0);
+        scatter3(ax3, p0(1), p0(2), p0(3), 18, cBlack, 'filled');
+        text(ax3, p1(1), p1(2), p1(3), [' ' lbl ' '], 'Color', cBlack, 'FontSize', 9.2, ...
             'FontWeight', 'bold', 'HorizontalAlignment', al, 'VerticalAlignment', 'middle', ...
-            'BackgroundColor', [1 1 1 0.85], 'EdgeColor', [0.80 0.84 0.88], 'Margin', 2);
+            'BackgroundColor', [1 1 1], 'EdgeColor', cBlack, 'LineWidth', 0.9, 'Margin', 2);
     end
 
     view(ax3, [54 16]);
@@ -161,71 +159,72 @@ function renderOverviewFigure(repoRoot, outFile)
     xlim(ax3, [-0.72 0.72]); ylim(ax3, [-0.72 0.72]); zlim(ax3, [0 1.72]);
     addLights(ax3);
     title(ax3, '(a) 20/24-DOF Parametric Humanoid CAD & Kinematic Chain (s = 1.0, H = 1.54 m)', ...
-        'Color', cTitle, 'FontSize', 12, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12, 'FontWeight', 'bold');
 
-    %% Panel (b): Top-Right - Clean Simulink-Style Block Architecture
+    %% Panel (b): Top-Right - Clean Simulink-Style Block Architecture (Black/White Engineering Style)
     axB = axes('Parent', f, 'Position', [0.49 0.50 0.485 0.37], 'XLim', [0 100], 'YLim', [0 100], ...
-        'Color', [1 1 1], 'XColor', [0.82 0.85 0.89], 'YColor', [0.82 0.85 0.89], ...
-        'XTick', [], 'YTick', [], 'Box', 'on');
+        'Color', [1 1 1], 'XColor', cBlack, 'YColor', cBlack, ...
+        'XTick', [], 'YTick', [], 'Box', 'on', 'LineWidth', 1.0);
     hold(axB, 'on');
     title(axB, '(b) Nested Control, Physical Actuation & Multi-Physics Pipeline', ...
-        'Color', cTitle, 'FontSize', 12, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12, 'FontWeight', 'bold');
 
-    % Forward path blocks (sharp engineering rectangles)
+    % Forward path blocks (pure white fill, solid black borders, black text)
     blks = { ...
-        struct('x', 3,  'y', 50, 'w', 16, 'h', 30, 'fc', [0.95 0.97 0.99], 'ec', [0.12 0.35 0.58], ...
+        struct('x', 3,  'y', 50, 'w', 16, 'h', 30, ...
             't', 'Task & Stateflow', 's', {{'Walk / Stop / Crouch', 'Jump / Reach / Ball', 'Dual-Robot Carry'}}), ...
-        struct('x', 22, 'y', 50, 'w', 16, 'h', 30, 'fc', [0.95 0.97 0.99], 'ec', [0.12 0.35 0.58], ...
+        struct('x', 22, 'y', 50, 'w', 16, 'h', 30, ...
             't', 'Rhythm & Policy', 's', {{'Adaptive CPG', '10-DOF RL Actor', '(DAgger + ARS)'}}), ...
-        struct('x', 41, 'y', 50, 'w', 16, 'h', 30, 'fc', [0.96 0.98 0.96], 'ec', [0.15 0.48 0.28], ...
+        struct('x', 41, 'y', 50, 'w', 16, 'h', 30, ...
             't', 'Schur CARE LQR', 's', {{'Sagittal / Lat / Yaw', 'Capture-Point', 'Ankle/Toe Reflex'}}), ...
-        struct('x', 60, 'y', 50, 'w', 17, 'h', 30, 'fc', [0.99 0.97 0.94], 'ec', [0.68 0.34 0.08], ...
+        struct('x', 60, 'y', 50, 'w', 17, 'h', 30, ...
             't', '6 Actuator ODEs', 's', {{'Ideal | DC Motor', 'SEA | VSA Sched.', 'Hydraulic | McKibben'}}), ...
-        struct('x', 80, 'y', 50, 'w', 17, 'h', 30, 'fc', [0.97 0.96 0.99], 'ec', [0.36 0.22 0.52], ...
+        struct('x', 80, 'y', 50, 'w', 17, 'h', 30, ...
             't', 'Plant Dynamics', 's', {{'Simscape Multibody', '20-DOF Articulated', 'M(q)qdd+C+g + GRF'}})};
 
     for i = 1:numel(blks)
         b = blks{i};
-        rectangle(axB, 'Position', [b.x, b.y, b.w, b.h], 'FaceColor', b.fc, 'EdgeColor', b.ec, 'LineWidth', 1.5);
-        rectangle(axB, 'Position', [b.x, b.y + b.h - 7.5, b.w, 7.5], 'FaceColor', b.ec, 'EdgeColor', b.ec, 'LineWidth', 1.0);
-        text(axB, b.x + 0.5*b.w, b.y + b.h - 3.75, b.t, 'Color', [1 1 1], ...
+        rectangle(axB, 'Position', [b.x, b.y, b.w, b.h], 'FaceColor', [1 1 1], 'EdgeColor', cBlack, 'LineWidth', 1.3);
+        plot(axB, [b.x, b.x + b.w], [b.y + b.h - 7.5, b.y + b.h - 7.5], '-', 'Color', cBlack, 'LineWidth', 1.0);
+        text(axB, b.x + 0.5*b.w, b.y + b.h - 3.75, b.t, 'Color', cBlack, ...
             'FontSize', 9.2, 'FontWeight', 'bold', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
         yy = b.y + b.h - 11.5;
         for j = 1:numel(b.s)
-            text(axB, b.x + 0.5*b.w, yy, b.s{j}, 'Color', cTitle, ...
+            text(axB, b.x + 0.5*b.w, yy, b.s{j}, 'Color', cBlack, ...
                 'FontSize', 8.2, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'top');
             yy = yy - 6.0;
         end
         if i < numel(blks)
             xA = b.x + b.w;
             xB = blks{i+1}.x;
-            drawArrow2D(axB, [xA, 65], [xB, 65], cEdge, 1.4);
+            drawArrow2D(axB, [xA, 65], [xB, 65], cBlack, 1.3);
         end
     end
 
     % Feedback sensor block at bottom
-    rectangle(axB, 'Position', [18, 8, 64, 24], 'FaceColor', [0.96 0.97 0.98], 'EdgeColor', cEdge, 'LineWidth', 1.3);
-    text(axB, 50, 26.2, 'Sensor Pipeline & Co-Design Verification Layer', 'Color', cTitle, ...
+    rectangle(axB, 'Position', [18, 8, 64, 24], 'FaceColor', [1 1 1], 'EdgeColor', cBlack, 'LineWidth', 1.3);
+    text(axB, 50, 26.2, 'Sensor Pipeline & Co-Design Verification Layer', 'Color', cBlack, ...
         'FontSize', 9.5, 'FontWeight', 'bold', 'HorizontalAlignment', 'center');
     text(axB, 50, 18.8, 'IMU Bias, Quantization, Delay & Vision Noise', ...
-        'Color', cSub, 'FontSize', 8.3, 'HorizontalAlignment', 'center');
+        'Color', cBlack, 'FontSize', 8.3, 'HorizontalAlignment', 'center');
     text(axB, 50, 12.6, 'MultiStart Morphology Co-Design  |  15/15 Verification Tests Passing', ...
-        'Color', cSub, 'FontSize', 8.3, 'HorizontalAlignment', 'center');
+        'Color', cBlack, 'FontSize', 8.3, 'HorizontalAlignment', 'center');
 
     % Orthogonal feedback routing
-    plot(axB, [88.5, 88.5, 82], [50, 20, 20], '-', 'Color', cEdge, 'LineWidth', 1.3);
-    drawArrow2D(axB, [84, 20], [82, 20], cEdge, 1.3);
-    plot(axB, [18, 11, 11], [20, 20, 48.5], '-', 'Color', cEdge, 'LineWidth', 1.3);
-    drawArrow2D(axB, [11, 45], [11, 50], cEdge, 1.3);
-    drawArrow2D(axB, [30, 32], [30, 50], cEdge, 1.3);
-    drawArrow2D(axB, [49, 32], [49, 50], cEdge, 1.3);
+    plot(axB, [88.5, 88.5, 82], [50, 20, 20], '-', 'Color', cBlack, 'LineWidth', 1.2);
+    drawArrow2D(axB, [84, 20], [82, 20], cBlack, 1.2);
+    plot(axB, [18, 11, 11], [20, 20, 48.5], '-', 'Color', cBlack, 'LineWidth', 1.2);
+    drawArrow2D(axB, [11, 45], [11, 50], cBlack, 1.2);
+    drawArrow2D(axB, [30, 32], [30, 50], cBlack, 1.2);
+    drawArrow2D(axB, [49, 32], [49, 50], cBlack, 1.2);
 
     %% Panel (c): Bottom-Right - Froude Dynamic Similarity Verification
     axC = axes('Parent', f, 'Position', [0.535 0.085 0.395 0.34], 'Color', [1 1 1], ...
-        'Box', 'on', 'FontSize', 10, 'LineWidth', 1.0);
+        'Box', 'on', 'FontSize', 10, 'LineWidth', 1.0, 'XColor', cBlack);
     hold(axC, 'on');
     grid(axC, 'on');
-    axC.GridAlpha = 0.25;
+    axC.GridColor = [0.80 0.80 0.80];
+    axC.GridAlpha = 0.55;
 
     fs = r1.scalingFoot.froudeScaling;
     scales = arrayfun(@(x) x.scale, fs);
@@ -236,30 +235,30 @@ function renderOverviewFigure(repoRoot, outFile)
     tauTheory = 100.0 * (sFine .^ 4);
 
     yyaxis(axC, 'left');
-    p1 = plot(axC, scales, vFroude, '-o', 'Color', [0.00 0.447 0.741], 'LineWidth', 2.0, ...
-        'MarkerSize', 6.5, 'MarkerFaceColor', [0.00 0.447 0.741], 'DisplayName', 'Froude Speed v / \surd(gs)');
-    p2 = plot(axC, scales, dNorm, '--s', 'Color', [0.18 0.58 0.32], 'LineWidth', 1.8, ...
-        'MarkerSize', 6.0, 'MarkerFaceColor', [0.18 0.58 0.32], 'DisplayName', 'Norm. Distance d / (10s)');
-    ylabel(axC, 'Dimensionless Froude Metrics', 'FontSize', 10.5, 'FontWeight', 'bold');
+    p1 = plot(axC, scales, vFroude, '-o', 'Color', [0.00 0.38 0.68], 'LineWidth', 2.0, ...
+        'MarkerSize', 6.5, 'MarkerFaceColor', [0.00 0.38 0.68], 'DisplayName', 'Froude Speed v / \surd(gs)');
+    p2 = plot(axC, scales, dNorm, '--s', 'Color', [0.10 0.48 0.24], 'LineWidth', 1.8, ...
+        'MarkerSize', 6.0, 'MarkerFaceColor', [0.10 0.48 0.24], 'DisplayName', 'Norm. Distance d / (10s)');
+    ylabel(axC, 'Dimensionless Froude Metrics', 'FontSize', 10.5, 'FontWeight', 'bold', 'Color', cBlack);
     ylim(axC, [0.5 2.85]);
-    axC.YColor = [0.00 0.447 0.741];
+    axC.YColor = cBlack;
 
     yyaxis(axC, 'right');
-    p3 = semilogy(axC, sFine, tauTheory, '-', 'Color', [0.850 0.325 0.098], 'LineWidth', 1.8, ...
+    p3 = semilogy(axC, sFine, tauTheory, '-', 'Color', [0.75 0.26 0.05], 'LineWidth', 1.8, ...
         'DisplayName', 'Analytical \tau \propto s^4 (100 s^4)');
-    p4 = semilogy(axC, scales, tauPk, 'd', 'Color', [0.635 0.078 0.184], 'MarkerSize', 7.5, ...
-        'MarkerFaceColor', [0.850 0.325 0.098], 'DisplayName', 'Simulated Peak Torque (Nm)');
-    ylabel(axC, 'Peak Joint Torque (Nm, log)', 'FontSize', 10.5, 'FontWeight', 'bold');
+    p4 = semilogy(axC, scales, tauPk, 'd', 'Color', cBlack, 'MarkerSize', 7.5, ...
+        'MarkerFaceColor', [0.85 0.33 0.10], 'DisplayName', 'Simulated Peak Torque (Nm)');
+    ylabel(axC, 'Peak Joint Torque (Nm, log)', 'FontSize', 10.5, 'FontWeight', 'bold', 'Color', cBlack);
     ylim(axC, [4 800]);
-    axC.YColor = [0.850 0.325 0.098];
+    axC.YColor = cBlack;
 
-    xlabel(axC, 'Geometric Scale Factor s (H = 1.54 s m, M = 70 s^3 kg)', 'FontSize', 10.5, 'FontWeight', 'bold');
+    xlabel(axC, 'Geometric Scale Factor s (H = 1.54 s m, M = 70 s^3 kg)', 'FontSize', 10.5, 'FontWeight', 'bold', 'Color', cBlack);
     xlim(axC, [0.45 1.55]);
-    set(axC, 'XTick', scales);
+    set(axC, 'XTick', scales, 'XColor', cBlack);
     title(axC, '(c) Froude Dynamic Similarity Verification Across Scales (s = 0.50 to 1.50)', ...
-        'Color', cTitle, 'FontSize', 12, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12, 'FontWeight', 'bold');
     lg = legend(axC, [p1 p2 p3 p4], 'Location', 'northwest', 'FontSize', 8.8, 'NumColumns', 2);
-    set(lg, 'Color', [1 1 1], 'EdgeColor', [0.75 0.78 0.82]);
+    set(lg, 'Color', [1 1 1], 'EdgeColor', cBlack, 'TextColor', cBlack);
 
     exportgraphics(f, outFile, 'BackgroundColor', 'white', 'Resolution', 120);
     close(f);
@@ -273,123 +272,121 @@ function renderResultsDashboard(repoRoot, outFile)
     r2 = S2.results;
 
     f = figure('Visible', 'off', 'Color', [1 1 1], 'Position', [0 0 1600 900]);
-    cTitle = [0.10 0.13 0.18];
-    cAxis  = [0.18 0.22 0.28];
-    cGrid  = [0.84 0.86 0.89];
+    cBlack = [0 0 0];
+    cGrid  = [0.82 0.82 0.82];
 
     annotation(f, 'textbox', [0.03 0.93 0.94 0.055], 'String', ...
         'Verified Quantitative Benchmarks — Push Recovery, Actuators, Co-Design & Articulated Dynamics', ...
-        'Color', cTitle, 'FontSize', 17.5, 'FontWeight', 'bold', ...
+        'Color', cBlack, 'FontSize', 17.5, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'center', 'EdgeColor', 'none');
 
     % Panel (a): 12-DOF Directional Polar Push Envelope + 10-DOF Lateral Reference
     ax1 = polaraxes('Parent', f, 'Position', [0.05 0.51 0.37 0.37], ...
-        'Color', [1 1 1], 'ThetaColor', cAxis, 'RColor', cAxis, ...
-        'GridColor', [0.72 0.76 0.82], 'GridAlpha', 0.6, 'FontSize', 10);
+        'Color', [1 1 1], 'ThetaColor', cBlack, 'RColor', cBlack, ...
+        'GridColor', [0.70 0.70 0.70], 'GridAlpha', 0.6, 'FontSize', 10);
     hold(ax1, 'on');
     angDeg = [arrayfun(@(r) r.angleDeg, r2.polarAndYaw.critPushPolar(:)); r2.polarAndYaw.critPushPolar(1).angleDeg];
     fCrit  = [r2.polarAndYaw.critPushPolar_N(:); r2.polarAndYaw.critPushPolar_N(1)];
     thFine = linspace(0, 2*pi, 180);
-    pRef10 = polarplot(ax1, thFine, 600*ones(size(thFine)), '--', 'LineWidth', 1.5, 'Color', [0.850 0.325 0.098]);
+    pRef10 = polarplot(ax1, thFine, 600*ones(size(thFine)), '--', 'LineWidth', 1.5, 'Color', [0.80 0.28 0.05]);
     pEnv12 = polarplot(ax1, deg2rad(angDeg), fCrit, '-o', 'LineWidth', 2.4, ...
-        'Color', [0.00 0.447 0.741], 'MarkerFaceColor', [0.00 0.447 0.741], 'MarkerSize', 6);
-    % Light translucent fill in cartesian overlay or polar patch via polarhistogram not needed; keep crisp polarplot
+        'Color', [0.00 0.38 0.68], 'MarkerFaceColor', [0.00 0.38 0.68], 'MarkerSize', 6);
     rlim(ax1, [0 920]);
     rticks(ax1, [200 400 600 800]);
     ax1.RAxisLocation = 65;
-    title(ax1, '(a) 12-DOF Directional Critical Push Force (N)', 'Color', cTitle, 'FontSize', 12.5, 'FontWeight', 'bold');
+    title(ax1, '(a) 12-DOF Directional Critical Push Force (N)', 'Color', cBlack, 'FontSize', 12.5, 'FontWeight', 'bold');
     lg1 = legend(ax1, [pEnv12 pRef10], {'12-DOF Envelope (537.5–787.5 N)', '10-DOF Lateral (600 N; 6-DOF = 0 N)'}, ...
         'Location', 'southoutside', 'FontSize', 8.8);
-    set(lg1, 'Color', [1 1 1], 'EdgeColor', [0.75 0.78 0.82]);
+    set(lg1, 'Color', [1 1 1], 'EdgeColor', cBlack, 'TextColor', cBlack);
 
     % Panel (b): 6-Actuator CoT & Survival (0N vs 250N)
-    ax2 = axes('Parent', f, 'Position', [0.53 0.54 0.43 0.34], 'Color', [1 1 1], 'Box', 'on');
+    ax2 = axes('Parent', f, 'Position', [0.53 0.54 0.43 0.34], 'Color', [1 1 1], 'Box', 'on', 'LineWidth', 1.0);
     aa = r1.compliance.allActuatorsSummary;
     names = {'Ideal', 'DC Motor', 'SEA', 'VSA', 'Hydraulic', 'Pneumatic'};
     e0 = arrayfun(@(r) r.elecCoT, aa(1:6));
     e2 = arrayfun(@(r) r.elecCoT, aa(7:12));
     b2 = bar(ax2, 1:6, [e0(:), e2(:)], 'grouped', 'BarWidth', 0.76);
-    b2(1).FaceColor = [0.00 0.447 0.741];
-    b2(2).FaceColor = [0.850 0.325 0.098];
+    b2(1).FaceColor = [0.00 0.38 0.68];
+    b2(2).FaceColor = [0.80 0.28 0.05];
     hold(ax2, 'on');
-    set(ax2, 'XColor', cAxis, 'YColor', cAxis, 'XTick', 1:6, 'XTickLabel', names, ...
+    set(ax2, 'XColor', cBlack, 'YColor', cBlack, 'XTick', 1:6, 'XTickLabel', names, ...
         'FontSize', 10, 'GridColor', cGrid, 'GridAlpha', 0.8);
     grid(ax2, 'on');
     ylim(ax2, [0 11.2]);
-    ylabel(ax2, 'Electrical Cost of Transport (CoT)', 'Color', cAxis, 'FontSize', 10.5, 'FontWeight', 'bold');
+    ylabel(ax2, 'Electrical Cost of Transport (CoT)', 'Color', cBlack, 'FontSize', 10.5, 'FontWeight', 'bold');
     title(ax2, '(b) 6-Actuator Comparison: Compensated Fluids Survive 250 N Push', ...
-        'Color', cTitle, 'FontSize', 12.5, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12.5, 'FontWeight', 'bold');
     lg2 = legend(ax2, {'0 N Nominal Walk', '250 N Lateral Push'}, 'Location', 'northwest', 'FontSize', 9.5);
-    set(lg2, 'Color', [1 1 1], 'EdgeColor', [0.75 0.78 0.82]);
+    set(lg2, 'Color', [1 1 1], 'EdgeColor', cBlack, 'TextColor', cBlack);
 
     for i = 1:6
         text(ax2, i - 0.16, e0(i) + 0.20, sprintf('%.2f', e0(i)), ...
-            'HorizontalAlignment', 'center', 'FontSize', 8.2, 'Color', [0.00 0.35 0.62]);
+            'HorizontalAlignment', 'center', 'FontSize', 8.2, 'Color', cBlack);
         if i == 2
-            plot(ax2, i + 0.16, e2(i) + 0.38, 'rx', 'MarkerSize', 7.5, 'LineWidth', 1.8, 'HandleVisibility', 'off');
+            plot(ax2, i + 0.16, e2(i) + 0.38, 'kx', 'MarkerSize', 7.5, 'LineWidth', 1.8, 'HandleVisibility', 'off');
             text(ax2, i + 0.16, e2(i) + 0.95, sprintf('%.2f\n(Fell 7.62 s)', e2(i)), ...
-                'HorizontalAlignment', 'center', 'FontSize', 8.0, 'FontWeight', 'bold', 'Color', [0.75 0.10 0.10]);
+                'HorizontalAlignment', 'center', 'FontSize', 8.0, 'FontWeight', 'bold', 'Color', cBlack);
         else
             text(ax2, i + 0.16, e2(i) + 0.20, sprintf('%.2f', e2(i)), ...
-                'HorizontalAlignment', 'center', 'FontSize', 8.2, 'Color', [0.70 0.25 0.05]);
+                'HorizontalAlignment', 'center', 'FontSize', 8.2, 'Color', cBlack);
         end
     end
 
     % Panel (c): Morphology + SEA Co-Design Improvement
-    ax3 = axes('Parent', f, 'Position', [0.07 0.08 0.39 0.33], 'Color', [1 1 1], 'Box', 'on');
+    ax3 = axes('Parent', f, 'Position', [0.07 0.08 0.39 0.33], 'Color', [1 1 1], 'Box', 'on', 'LineWidth', 1.0);
     mc = r2.morphologyCodesign;
     vals3 = [mc.baselineMetrics.mechCoT, mc.bestMetrics.mechCoT; ...
              mc.baselineMetrics.elecCoT, mc.bestMetrics.elecCoT; ...
              mc.baselineMetrics.rmsRoll_deg, mc.bestMetrics.rmsRoll_deg];
     b3 = bar(ax3, 1:3, vals3, 'grouped', 'BarWidth', 0.68);
-    b3(1).FaceColor = [0.46 0.54 0.64];
-    b3(2).FaceColor = [0.18 0.58 0.32];
+    b3(1).FaceColor = [0.46 0.52 0.60];
+    b3(2).FaceColor = [0.12 0.48 0.26];
     hold(ax3, 'on');
-    set(ax3, 'XColor', cAxis, 'YColor', cAxis, ...
+    set(ax3, 'XColor', cBlack, 'YColor', cBlack, ...
         'XTick', 1:3, 'XTickLabel', {'Mech CoT (-49.7%)', 'Elec CoT (-44.6%)', 'RMS Roll [deg] (-55.1%)'}, ...
         'FontSize', 10, 'GridColor', cGrid, 'GridAlpha', 0.8);
     grid(ax3, 'on');
     ylim(ax3, [0 3.85]);
-    ylabel(ax3, 'Metric Value', 'Color', cAxis, 'FontSize', 10.5, 'FontWeight', 'bold');
+    ylabel(ax3, 'Metric Value', 'Color', cBlack, 'FontSize', 10.5, 'FontWeight', 'bold');
     title(ax3, '(c) Coupled Morphology & Actuator Co-Design (s = 1.32, K = 1342 Nm/rad)', ...
-        'Color', cTitle, 'FontSize', 12.5, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12.5, 'FontWeight', 'bold');
     lg3 = legend(ax3, {'Baseline (s = 1.0, K = 350)', 'MultiStart Optimized'}, 'Location', 'northwest', 'FontSize', 9.5);
-    set(lg3, 'Color', [1 1 1], 'EdgeColor', [0.75 0.78 0.82]);
+    set(lg3, 'Color', [1 1 1], 'EdgeColor', cBlack, 'TextColor', cBlack);
 
     for i = 1:3
         text(ax3, i - 0.14, vals3(i, 1) + 0.10, sprintf('%.3f', vals3(i, 1)), ...
-            'HorizontalAlignment', 'center', 'FontSize', 8.5, 'Color', [0.28 0.34 0.42]);
+            'HorizontalAlignment', 'center', 'FontSize', 8.5, 'Color', cBlack);
         text(ax3, i + 0.14, vals3(i, 2) + 0.10, sprintf('%.3f', vals3(i, 2)), ...
-            'HorizontalAlignment', 'center', 'FontSize', 8.5, 'FontWeight', 'bold', 'Color', [0.12 0.42 0.22]);
+            'HorizontalAlignment', 'center', 'FontSize', 8.5, 'FontWeight', 'bold', 'Color', cBlack);
     end
 
     % Panel (d): Whole-Body & Dual-Robot Survival (Reduced vs Articulated)
-    ax4 = axes('Parent', f, 'Position', [0.53 0.08 0.43 0.33], 'Color', [1 1 1], 'Box', 'on');
+    ax4 = axes('Parent', f, 'Position', [0.53 0.08 0.43 0.33], 'Color', [1 1 1], 'Box', 'on', 'LineWidth', 1.0);
     sRed = [arrayfun(@(r) r.metrics.survivalTime_s, r2.wholeBodyTasks.trials(:)); ...
             arrayfun(@(r) r.metrics.survivalTime_s, r2.dualRobot.trials(:))];
     sArt = [arrayfun(@(r) r.metrics.survivalTime_s, r2.wholeBodyTasks.articulatedTrials(:)); ...
             arrayfun(@(r) r.metrics.survivalTime_s, r2.dualRobot.articulatedTrials(:))];
     b4 = bar(ax4, 1:7, [sRed(:), sArt(:)], 'grouped', 'BarWidth', 0.76);
-    b4(1).FaceColor = [0.00 0.447 0.741];
-    b4(2).FaceColor = [0.494 0.184 0.556];
+    b4(1).FaceColor = [0.00 0.38 0.68];
+    b4(2).FaceColor = [0.42 0.18 0.48];
     hold(ax4, 'on');
-    set(ax4, 'XColor', cAxis, 'YColor', cAxis, ...
+    set(ax4, 'XColor', cBlack, 'YColor', cBlack, ...
         'XTick', 1:7, 'XTickLabel', {'Jump', 'Reach', 'Baseball', 'WalkCycle', 'Leaning', 'I-Beam', 'CareAssist'}, ...
         'FontSize', 10, 'GridColor', cGrid, 'GridAlpha', 0.8);
     grid(ax4, 'on');
     ylim(ax4, [0 7.4]);
-    ylabel(ax4, 'Completed Horizon (s, 0 falls)', 'Color', cAxis, 'FontSize', 10.5, 'FontWeight', 'bold');
+    ylabel(ax4, 'Completed Horizon (s, 0 falls)', 'Color', cBlack, 'FontSize', 10.5, 'FontWeight', 'bold');
     title(ax4, '(d) 20-DOF Whole-Body & Dual-Robot Tasks: Reduced vs Articulated RBD', ...
-        'Color', cTitle, 'FontSize', 12.5, 'FontWeight', 'bold');
+        'Color', cBlack, 'FontSize', 12.5, 'FontWeight', 'bold');
     lg4 = legend(ax4, {'Reduced (LIPM)', 'Articulated M(q)qdd + C + g'}, ...
         'Location', 'northwest', 'FontSize', 9.2, 'NumColumns', 2);
-    set(lg4, 'Color', [1 1 1], 'EdgeColor', [0.75 0.78 0.82]);
+    set(lg4, 'Color', [1 1 1], 'EdgeColor', cBlack, 'TextColor', cBlack);
 
     taskNotes = {'0.33 m apex', '1.6 mm err', '8.3 cm hit', '5.31 m walk', '2.5 deg err', '6.1 cm err', '2.9 cm err'};
     for i = 1:7
         topY = max(sRed(i), sArt(i));
         text(ax4, i, topY + 0.20, taskNotes{i}, 'HorizontalAlignment', 'center', ...
-            'FontSize', 8.0, 'Color', [0.22 0.26 0.32], 'FontWeight', 'bold');
+            'FontSize', 8.0, 'Color', cBlack, 'FontWeight', 'bold');
     end
 
     exportgraphics(f, outFile, 'BackgroundColor', 'white', 'Resolution', 120);
@@ -399,11 +396,10 @@ end
 %% ========================================================================
 function renderSimulationKeyframes(outFile, cfgWalk, simWalk, cfgJump, simJump, cfgBall, simBall, cfgDual, simDual)
     f = figure('Visible', 'off', 'Color', [1 1 1], 'Position', [0 0 1600 900]);
-    cTitle = [0.10 0.13 0.18];
 
     annotation(f, 'textbox', [0.03 0.935 0.94 0.052], 'String', ...
         '20-DOF Coupled Articulated Humanoid Simulations — CAD-Proportioned Keyframes', ...
-        'Color', cTitle, 'FontSize', 17.5, 'FontWeight', 'bold', ...
+        'Color', [0 0 0], 'FontSize', 17.5, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'center', 'EdgeColor', 'none');
 
     specs = { ...
@@ -419,7 +415,7 @@ function renderSimulationKeyframes(outFile, cfgWalk, simWalk, cfgJump, simJump, 
     for i = 1:numel(specs)
         sp = specs{i};
         ax = axes('Parent', f, 'Position', sp.pos, 'Color', [1 1 1], ...
-            'XColor', [0.28 0.32 0.38], 'YColor', [0.28 0.32 0.38], 'ZColor', [0.28 0.32 0.38]);
+            'XColor', [0 0 0], 'YColor', [0 0 0], 'ZColor', [0 0 0]);
         switch sp.mode
             case "walk"
                 drawSingleScene(ax, cfgWalk, simWalk, sp.tIdx, sp.title, "");
@@ -556,10 +552,10 @@ function drawSingleScene(ax, cfg, simOut, k, ttl, extraMode)
     ylim(ax, [yc - 1.4, yc + 1.55]);
     zlim(ax, [0 2.0 * s]);
     addLights(ax);
-    title(ax, ttl, 'Color', [0.10 0.13 0.18], 'FontSize', 12, 'FontWeight', 'bold');
-    xlabel(ax, 'Lateral X (m)', 'FontSize', 9.5);
-    ylabel(ax, 'Forward Y (m)', 'FontSize', 9.5);
-    zlabel(ax, 'Height Z (m)', 'FontSize', 9.5);
+    title(ax, ttl, 'Color', [0 0 0], 'FontSize', 12, 'FontWeight', 'bold');
+    xlabel(ax, 'Lateral X (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
+    ylabel(ax, 'Forward Y (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
+    zlabel(ax, 'Height Z (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
 end
 
 function drawDualScene(ax, cfg, simOut, k, ttl)
@@ -592,10 +588,10 @@ function drawDualScene(ax, cfg, simOut, k, ttl)
     ylim(ax, [ym - 2.05, ym + 2.05]);
     zlim(ax, [0 2.0 * s]);
     addLights(ax);
-    title(ax, ttl, 'Color', [0.10 0.13 0.18], 'FontSize', 12, 'FontWeight', 'bold');
-    xlabel(ax, 'Lateral X (m)', 'FontSize', 9.5);
-    ylabel(ax, 'Forward Y (m)', 'FontSize', 9.5);
-    zlabel(ax, 'Height Z (m)', 'FontSize', 9.5);
+    title(ax, ttl, 'Color', [0 0 0], 'FontSize', 12, 'FontWeight', 'bold');
+    xlabel(ax, 'Lateral X (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
+    ylabel(ax, 'Forward Y (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
+    zlabel(ax, 'Height Z (m)', 'FontSize', 9.5, 'Color', [0 0 0]);
 end
 
 %% ========================================================================
