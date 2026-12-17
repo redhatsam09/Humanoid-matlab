@@ -16,7 +16,7 @@
 
 ## 3D Coupled Articulated Simulation Demo (GIF & 1080p MP4 Video)
 
-> **Click the animation below to open/download the full 1080p H.264 MP4 video** ([`04_humanoid_3d_simulation.mp4`](results/visual_results/04_humanoid_3d_simulation.mp4), `1920×1080`, `17.1 s`, `15 fps`) showcasing four coupled 20-DOF articulated rigid-body simulations:
+> **Click the animation below to open/download the full 1080p H.264 MP4 video** ([`04_humanoid_3d_simulation.mp4`](results/visual_results/04_humanoid_3d_simulation.mp4), `1920×1080`, `17.07 s`, `15 fps`) showcasing four coupled 20-DOF articulated rigid-body simulations:
 > 1. **WalkCycle + 180 N Lateral Push Recovery** (`VSA_Compliant` + `AdaptiveOscillator`)
 > 2. **Explosive VSA Jump** (`0.332 m` apex height, takeoff, flight, and compliant landing)
 > 3. **Whole-Body Baseball Strike** (`0.083 m` bat-ball intercept via arm/waist Jacobian)
@@ -52,24 +52,25 @@ General-purpose humanoid robots are poised to assist across healthcare, assistiv
 
 ```mermaid
 flowchart LR
-    A["RobotConfig.m\nFroude Sizing s^1..s^5\n6-24 DOFs, Sensors & Terrain"] --> B["synthesizeControllers.m\nSchur CARE LQR + Fluid\nVSA & Adaptive CPG"]
-    A --> C["build_humanoid_models.m\nhumanoid_gsc_lib.slx\nhumanoid_gsc_sim.slx"]
-    B --> D["Control & AI Layer\nAdaptive CPG / Schur LQR\n10-DOF RL DAgger+ARS"]
-    D --> E["6 Physical Actuators\nIdeal | DC_Motor | SEA\nVSA | Hydraulic | McKibben"]
-    E --> F["Physics Solvers\nReduced 3D LIPM\nArticulated 20-DOF RBD\nSimscape Multibody"]
-    F --> G["computeMetrics.m\nCoT, ZMP Margin, GRF\nTask & Dual Metrics"]
-    G --> H["optimizeGains.m\nMultiStart Co-Design\nTests & Visuals"]
+    A["RobotConfig.m<br/>Froude Sizing s^1..s^5<br/>6-24 DOFs, Sensors & Terrain"] --> B["synthesizeControllers.m<br/>Schur CARE LQR + Fluid<br/>VSA & Adaptive CPG"]
+    A --> C["build_humanoid_models.m<br/>humanoid_gsc_lib.slx<br/>humanoid_gsc_sim.slx"]
+    B --> D["Control & AI Layer<br/>Adaptive CPG / Schur LQR<br/>10-DOF RL DAgger+ARS"]
+    D --> E["6 Physical Actuators<br/>Ideal | DC_Motor | SEA<br/>VSA | Hydraulic | McKibben"]
+    E --> F["Physics Solvers<br/>Reduced 3D LIPM<br/>Articulated 20-DOF RBD<br/>Simscape Multibody"]
+    C --> F
+    F --> G["computeMetrics.m<br/>CoT, ZMP Margin, GRF<br/>Task & Dual Metrics"]
+    G --> H["optimizeGains.m<br/>MultiStart Co-Design<br/>Tests & Visuals"]
 ```
 
 ### 2. Nested Balance, CPG, RL & Actuation Feedback Loop
 
 ```mermaid
 flowchart TD
-    T["Task & Stateflow Supervisor\nWALK -> STOPPING -> CROUCH -> RECOVER\nJump | Reach | Baseball | Leaning | DualRobot"] --> P["Rhythm & Policy Layer\nAdaptive Hopf/Matsuoka CPG\n10-DOF RL Actor 31-128-64-10"]
-    P --> I["Inner Balance Loop\nSchur CARE LQR Sag/Lat/Yaw\nCapture-Point & Ankle/Toe Reflex"]
-    I --> ACT["Actuator & Compliance Dynamics\nDC Back-EMF | SEA | VSA Scheduling\nHydraulic Bulk Mod. | McKibben Pressure"]
-    ACT --> DYN["Plant Dynamics\nReduced LIPM+Flywheel\nArticulated M(q)qdd + C(q,qd)qd + g(q)\nSimscape Multibody 3D Contact"]
-    DYN --> SEN["Sensor Pipeline\nIMU Bias, Quantization\nDiscrete Delay & Noisy Vision"]
+    T["Task & Stateflow Supervisor<br/>WALK → STOPPING → CROUCH → RECOVER<br/>Jump | Reach | Baseball | Leaning | DualRobot"] --> P["Rhythm & Policy Layer<br/>Adaptive Hopf/Matsuoka CPG<br/>10-DOF RL Actor 31-128-64-10"]
+    P --> I["Inner Balance Loop<br/>Schur CARE LQR Sag/Lat/Yaw<br/>Capture-Point & Ankle/Toe Reflex"]
+    I --> ACT["Actuator & Compliance Dynamics<br/>DC Back-EMF | SEA | VSA Scheduling<br/>Hydraulic Bulk Mod. | McKibben Pressure"]
+    ACT --> DYN["Plant Dynamics<br/>Reduced LIPM+Flywheel<br/>Articulated M(q)qdd + C(q,qd)qd + g(q)<br/>Simscape Multibody 3D Contact"]
+    DYN --> SEN["Sensor Pipeline<br/>IMU Bias, Quantization<br/>Discrete Delay & Noisy Vision"]
     SEN --> I
     SEN --> P
     SEN --> T
@@ -79,11 +80,11 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> WALK : "Initialize nominal gait"
-    WALK --> STOPPING : "t >= tStop (capture-point braking)"
-    STOPPING --> CROUCH : "t >= tCrouch (vertical dz = -crouchDepth)"
-    CROUCH --> RECOVER : "t >= tRecover (stand-up & re-accelerate)"
-    RECOVER --> WALK : "Nominal forward speed restored"
+    [*] --> WALK : Initialize nominal gait
+    WALK --> STOPPING : t >= tStop, capture-point braking
+    STOPPING --> CROUCH : t >= tCrouch, vertical dz = -crouchDepth
+    CROUCH --> RECOVER : t >= tRecover, stand-up and re-accelerate
+    RECOVER --> WALK : Nominal forward speed restored
 ```
 
 ---
@@ -126,7 +127,7 @@ All link geometry, inertia, contact mechanics, actuator limits, sensor noise, an
 ```mermaid
 xychart-beta
     title "12-DOF Directional Critical Push-Over Force (N) vs Azimuth (deg)"
-    x-axis ["0", "45", "90", "135", "180", "225", "270", "315"]
+    x-axis "Azimuth (deg)" ["0", "45", "90", "135", "180", "225", "270", "315"]
     y-axis "Critical Force (N)" 0 --> 850
     bar [537.5, 737.5, 787.5, 737.5, 575.0, 737.5, 787.5, 737.5]
     line [537.5, 737.5, 787.5, 737.5, 575.0, 737.5, 787.5, 737.5]
@@ -134,12 +135,14 @@ xychart-beta
 
 ```mermaid
 xychart-beta
-    title "6-Actuator Electrical CoT (0 N Baseline vs 250 N Push; DC_Motor falls at 7.62 s under 250 N)"
-    x-axis ["Ideal", "DC_Motor", "SEA", "VSA", "Hydraulic", "Pneumatic"]
-    y-axis "Electrical Cost of Transport" 0 --> 10.5
+    title "6-Actuator Electrical CoT at 0 N Baseline (Bar) vs 250 N Push (Line)"
+    x-axis "Actuator Mode" ["Ideal", "DC_Motor", "SEA", "VSA", "Hydraulic", "Pneumatic"]
+    y-axis "Electrical Cost of Transport" 0 --> 10
     bar [0.725, 0.479, 0.887, 0.763, 5.363, 8.957]
-    bar [0.740, 0.516, 0.871, 0.780, 5.458, 9.645]
+    line [0.740, 0.516, 0.871, 0.780, 5.458, 9.645]
 ```
+
+*Bars show `0 N` nominal walk (`15.00 s`, all 6 actuators survive); line shows `250 N` lateral push (`DC_Motor` falls at `7.62 s`, while the other 5 modes complete `15.00 s`).*
 
 ### Summary Highlights
 
@@ -246,7 +249,7 @@ HumanoidRobot_GSC2026/
 │       ├── 02_key_results_dashboard.png     # 4-panel verified benchmark dashboard
 │       ├── 03_3d_simulation_keyframes.png   # 3D articulated task keyframes
 │       ├── 04_humanoid_3d_simulation.gif    # Inline animated simulation preview
-│       └── 04_humanoid_3d_simulation.mp4    # Full 1080p H.264 MP4 animation (17.1 s)
+│       └── 04_humanoid_3d_simulation.mp4    # Full 1080p H.264 MP4 animation (17.07 s)
 ├── src/
 │   ├── build_humanoid_models.m              # Programmatic builder for 10/12/18/20-DOF .slx library & testbench
 │   ├── run_experiments.m                    # Phase 1 6-study benchmark ('reduced' or 'simulink')
